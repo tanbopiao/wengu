@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.tanbopiao/wengu -->
+
 # wengu 温故
 
 > 温故而知新，可以为师矣 ——《论语·为政》
