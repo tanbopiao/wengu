@@ -69,3 +69,18 @@ wengu 只提炼核心三步，外围全砍：
 ## 许可证
 
 MIT
+
+## MCP Client Configuration
+
+Published on PyPI as `wengu` (install from official PyPI index). For MCP clients (Cline, Cherry Studio, Cursor, etc.):
+
+```json
+{
+  "mcpServers": {
+    "wengu": {
+      "command": "uvx",
+      "args": ["--from", "wengu", "wengu-mcp"]
+    }
+  }
+}
+```
