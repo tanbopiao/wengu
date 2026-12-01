@@ -68,7 +68,7 @@ wengu 只提炼核心三步，外围全砍：
 
 ## 许可证
 
-MIT
+Dual-licensed: AGPL-3.0 (default) or a commercial license for closed-source use — see [DUAL-LICENSE.md](DUAL-LICENSE.md).
 
 ## MCP Client Configuration
 
