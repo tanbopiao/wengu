@@ -1,3 +1,5 @@
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/tanbopiao/wengu)
+
 <!-- mcp-name: io.github.tanbopiao/wengu -->
 
 # wengu 温故
