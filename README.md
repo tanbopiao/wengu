@@ -1,3 +1,4 @@
+[![PyPI](https://img.shields.io/pypi/v/wengu)](https://pypi.org/project/wengu/)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/tanbopiao/wengu)
 
 <!-- mcp-name: io.github.tanbopiao/wengu -->
