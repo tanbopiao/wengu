@@ -73,6 +73,34 @@ wengu 只提炼核心三步，外围全砍：
 
 Dual-licensed: AGPL-3.0 (default) or a commercial license for closed-source use — see [DUAL-LICENSE.md](DUAL-LICENSE.md).
 
+## v1.1.0 记忆网关算子包
+
+v1.1.0 在核心三步之上并入记忆网关算子（12 项，纯标准库，边界方案稿 v0.1）：
+
+| 算子 | 说明 | 命令 |
+| --- | --- | --- |
+| 自动置信度＋证据计数 | S/A/B/C 四级（0.4–0.95），写入自动打分 | `add` 自动 |
+| append 追加模式 | 同 key 追加证据，保留历史轨迹 | `add --append KEY` |
+| 相似检测（规则版） | 词重合 Jaccard，≥0.92 提示追加；相似不同标记 supersedes，冲突保留双版本 | `add` 自动 |
+| key 自动生成 | `AUTO.时间戳.序号.哈希` | `add` 自动 |
+| truth_type 推断 | 关键词规则分 9 类（meta_law/rule/config/decision/data/creative/risk/protocol/unknown） | `add` 自动 |
+| scope 四层分层 | org/session/agent/user，查询可按层过滤 | `add --scope` |
+| 有效期窗口 | `--valid-to` 过期查询自动降权 70%，不删除 | `add --valid-to` |
+| supersedes 演化追溯 | 新旧规则关系自动记录 | `add` 自动 / `--supersede` |
+| token 预算召回 | 关键词匹配＋预算截断 | `search --max-tokens` |
+| 三维打分（规则版） | 偏好 0.40＋关联 0.35＋时效 0.25，≥0.75 索引强制保留 | `index` 自动 |
+| 时序指数衰减 | freshness = 2^(−age/30d)，检索排序乘入 | `search` 自动 |
+| 软遗忘 | 不硬删，降检索优先级，保留审计溯源 | `forget --id` |
+
+诚实边界：打分与相似度是规则近似非模型级；语义检索留接口不伪造；HMAC 服务路由、五域联邦读取、云端投影契约不在包内（轻量化铁律：不新增服务进程）。
+
+## 官方发布页
+
+- [智能体记忆系统轻量化升级白皮书（记忆网关 v2.0-lite）](https://www.huodouai.com/whitepaper/memory-gateway-upgrade.html)
+- [联邦记忆网关技术白皮书 V1.0](https://www.huodouai.com/whitepaper/federated-memory-gateway-v1.0.html)
+- [HyMemory2.0 × SFMP 联邦记忆池轻量融合方案](https://www.huodouai.com/whitepaper/hy-memory-sfmp-light-fusion-20261019.html)
+- [IMA 知识库云记忆持久层集成方案](https://www.huodouai.com/whitepaper/ima-memory-layer.html)
+
 ## MCP Client Configuration
 
 Published on PyPI as `wengu` (install from official PyPI index). For MCP clients (Cline, Cherry Studio, Cursor, etc.):
