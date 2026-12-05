@@ -5,6 +5,8 @@
 
 # wengu 温故
 
+Cross-session persistent memory for AI agents — pure-stdlib, single-file Python, zero dependencies.
+
 > 温故而知新，可以为师矣 ——《论语·为政》
 
 Agent 跨会话持久记忆，纯标准库单文件 Python，零依赖。
