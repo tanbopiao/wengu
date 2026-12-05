@@ -28,8 +28,14 @@ v1.1.0 并入记忆网关算子包（12 项纯标准库算子，边界方案稿 
   wengu.py stats --project P
 
 存储：~/.wengu/<project>.jsonl，每行一条观察记录，纯文本可读可迁移。
+
+v1.2.2 存储安全加固：
+  文件锁（fcntl.flock，非 POSIX 平台退化为无锁）串行化全部写操作，
+  消除并发写撞 ID / 交错写坏行；整文件重写改为临时文件 + fsync + os.replace
+  原子替换，中途崩溃不再损库。
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -37,6 +43,11 @@ import os
 import re
 import sys
 import time
+
+try:
+    import fcntl
+except ImportError:  # 非 POSIX（如 Windows）：退化为无锁，单进程场景仍安全
+    fcntl = None
 
 STORE = os.path.join(os.path.expanduser("~"), ".wengu")
 TYPES = ("decision", "bugfix", "feature", "refactor", "note", "summary")
@@ -229,10 +240,26 @@ def effective_score(rec, base, now=None):
     return s
 
 
+@contextlib.contextmanager
+def _store_lock(project):
+    """写操作互斥锁：fcntl.flock 独占锁，进程退出/文件关闭自动释放。"""
+    os.makedirs(STORE, exist_ok=True)
+    lock_path = store_path(project) + ".lock"
+    f = open(lock_path, "a")
+    try:
+        if fcntl is not None:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        f.close()
+
+
 def _write(rec, project):
     os.makedirs(STORE, exist_ok=True)
     with open(store_path(project), "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def _find_similar(records, narrative, exclude_id=None):
@@ -249,6 +276,11 @@ def _find_similar(records, narrative, exclude_id=None):
 
 
 def cmd_add(args):
+    with _store_lock(args.project):
+        return _cmd_add_locked(args)
+
+
+def _cmd_add_locked(args):
     records = load_all(args.project)
 
     # append 追加模式：同 key 追加证据，保留历史轨迹而非覆盖
@@ -308,10 +340,16 @@ def cmd_add(args):
 
 
 def _rewrite_all(project, records):
+    """原子重写：先写临时文件并落盘，再 os.replace 原子替换，中途崩溃不损库。"""
     os.makedirs(STORE, exist_ok=True)
-    with open(store_path(project), "w", encoding="utf-8") as f:
+    path = store_path(project)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         for r in records:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def cmd_index(args):
@@ -383,7 +421,8 @@ def cmd_get(args):
 
 
 def cmd_summary(args):
-    rec = {
+    with _store_lock(args.project):
+        rec = {
         "id": 0,
         "type": "summary",
         "title": (args.text[:40] + "…") if len(args.text) > 40 else args.text,
@@ -412,15 +451,16 @@ def cmd_summary(args):
 
 
 def cmd_forget(args):
-    records = load_all(args.project)
-    target = next((r for r in records if r["id"] == args.id), None)
-    if not target:
-        print("not found: #%d" % args.id, file=sys.stderr)
-        return 1
-    target["forgotten"] = True   # 软遗忘：不硬删，降检索优先级，保留审计溯源
-    _rewrite_all(args.project, records)
-    print(index_row(target))
-    return 0
+    with _store_lock(args.project):
+        records = load_all(args.project)
+        target = next((r for r in records if r["id"] == args.id), None)
+        if not target:
+            print("not found: #%d" % args.id, file=sys.stderr)
+            return 1
+        target["forgotten"] = True   # 软遗忘：不硬删，降检索优先级，保留审计溯源
+        _rewrite_all(args.project, records)
+        print(index_row(target))
+        return 0
 
 
 def cmd_stats(args):

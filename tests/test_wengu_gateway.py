@@ -159,6 +159,34 @@ def main():
                                    "files": [], "evidence_count": 1})
     check("confidence floored at 0.4", s >= 0.4)
 
+    # 15. v1.2.2 并发写安全：8 个进程同时 add，ID 唯一、行行合法（文件锁回归）
+    procs = [subprocess.Popen(
+        [sys.executable, WENGU, "add", "--project", P, "--type", "note",
+         "--title", "并发%d" % i, "--narrative", "并发写入测试 %d 号记录" % i],
+        env=dict(os.environ, HOME=home),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for i in range(8)]
+    for p in procs:
+        p.wait()
+    recs = load(home, P)
+    conc = [r for r in recs if r["title"].startswith("并发")]
+    ids = [r["id"] for r in conc]
+    check("concurrent adds all land", len(conc) == 8)
+    check("concurrent ids unique", len(set(ids)) == len(ids))
+
+    # 16. v1.2.2 原子重写：forget 后无 .tmp 残留、文件仍为合法 JSONL（原子替换回归）
+    r = run("forget", "--project", P, "--id", "1", home=home)
+    check("forget exits 0", r.returncode == 0)
+    check("no tmp residue", not os.path.exists(
+        os.path.join(home, ".wengu", P + ".jsonl.tmp")))
+    try:
+        recs = load(home, P)
+        conc = [r for r in recs if r["title"].startswith("并发")]
+        check("store valid after rewrite", len(conc) == 8
+              and recs[0]["forgotten"] is True)
+    except Exception:
+        check("store valid after rewrite", False)
+
     print("\n%d passed, %d failed" % (PASS, len(FAIL)))
     if FAIL:
         print("FAILED:", FAIL)
