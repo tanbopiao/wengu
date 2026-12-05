@@ -1,0 +1,9 @@
+# Smithery configuration file
+startCommand:
+  type: stdio
+  configSchemas: []
+  command: uvx
+  args:
+    - --from
+    - wengu
+    - wengu-mcp
