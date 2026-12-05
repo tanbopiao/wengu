@@ -101,6 +101,16 @@ def main():
     lines = [l for l in r.stdout.strip().splitlines() if l.strip()]
     check("token budget truncates", 0 < len(lines) <= 2)
 
+    # 7b. limit 截断：命中数超过 limit 时只返回 limit 条
+    r = run("search", "--project", P, "--query", "网关 OR FastMCP OR special OR 旧记录",
+            "--limit", "1", home=home)
+    lines = [l for l in r.stdout.strip().splitlines() if l.strip()]
+    check("limit caps result count", len(lines) == 1)
+    r = run("search", "--project", P, "--query", "网关 OR FastMCP OR special OR 旧记录",
+            home=home)
+    lines = [l for l in r.stdout.strip().splitlines() if l.strip()]
+    check("default limit applies", 0 < len(lines) <= 10)
+
     # 8. 三维打分：decision 高偏好记录强制保留
     r = run("index", "--project", P, "--limit", "1", home=home)
     check("index force-keep includes decision", "FastMCP" in r.stdout)

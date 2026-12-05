@@ -3,13 +3,13 @@
   "name": "io.github.tanbopiao/wengu",
   "description": "Cross-session persistent memory for AI agents with gateway operators (confidence, evidence, scope, validity, supersedes, soft-forget). Pure stdlib, single file, zero dependencies.",
   "title": "wengu 温故",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "websiteUrl": "https://github.com/tanbopiao/wengu",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "wengu",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "transport": {
         "type": "stdio"
       }

@@ -341,13 +341,17 @@ def cmd_search(args):
     hits = [(s, r) for s, r in scored if s > 0]
     hits.sort(key=lambda p: (-p[0], p[1]["id"]))
     used = 0
+    printed = 0
     for s, r in hits:
+        if printed >= args.limit:
+            break
         if args.max_tokens is not None:
             cost = est_tokens(index_row(r))
             if used + cost > args.max_tokens:
                 break
             used += cost
         print(index_row(r))
+        printed += 1
     return 0
 
 
