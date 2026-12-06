@@ -1,0 +1,33 @@
+{
+  "wengu_version": "1.2.3",
+  "python": "3.12.3",
+  "platform": "Linux-5.10.134-013.11.10.kangaroo.al8.x86_64-x86_64-with-glibc2.39",
+  "elapsed_s": 11.49,
+  "passed": 14,
+  "failed": 0,
+  "failed_names": [],
+  "checks": [
+    "retrieval top10 all on-topic (30 topics)",
+    "retrieval recall 10/10 for one topic",
+    "decay: fresh ranks first",
+    "decay: fresh > d10 > d30 ordering",
+    "decay: expired downweighted below d30",
+    "forget: forgotten drops from first",
+    "closure: ancestor none for root",
+    "closure: root sees two forks and grandchild",
+    "closure: mid node sees ancestor and descendant",
+    "budget: output within token budget",
+    "budget: truncated not empty",
+    "concurrency: 8/8 land, ids unique",
+    "crash: store valid, tmp atomically replaced",
+    "crash: no tmp residue"
+  ],
+  "perf": {
+    "write_1000_s": 0.1291,
+    "load_10k_s": 0.039,
+    "search_10k_s": 0.0599,
+    "search_10k_hits": 10,
+    "load_100k_s": 0.7678
+  },
+  "honest_boundary": "确定性引擎行为评测，非模型级语义质量；性能数字受机器规格影响，对比需同机。"
+}
