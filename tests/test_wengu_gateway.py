@@ -187,6 +187,30 @@ def main():
     except Exception:
         check("store valid after rewrite", False)
 
+    # 17. v1.2.3 演化链闭包：timeline 沿 supersedes 回溯祖先、下探后代
+    r = run("add", "--project", P, "--type", "decision",
+            "--title", "方案甲", "--narrative", "初版方案甲：网关直连",
+            home=home)
+    recs = load(home, P)
+    base = next(r for r in recs if r["title"] == "方案甲")
+    r = run("add", "--project", P, "--type", "decision",
+            "--title", "方案乙", "--narrative", "二版方案乙：改走代理",
+            "--supersede", str(base["id"]), home=home)
+    mid = next(r for r in load(home, P) if r["title"] == "方案乙")
+    r = run("add", "--project", P, "--type", "decision",
+            "--title", "方案丙", "--narrative", "三版方案丙：代理加缓存",
+            "--supersede", str(mid["id"]), home=home)
+    r = run("timeline", "--project", P, "--id", str(mid["id"]), home=home)
+    out = r.stdout
+    check("timeline exits 0", r.returncode == 0)
+    check("timeline marks target", "-> #%d" % mid["id"] in out)
+    check("timeline shows ancestor", "^ #%d" % base["id"] in out and "演化自" in out)
+    check("timeline shows descendant", "接棒" in out and "方案丙" in out)
+    r = run("timeline", "--project", P, "--id", str(mid["id"]),
+            "--no-chain", home=home)
+    check("no-chain disables closure", "演化自" not in r.stdout
+          and "接棒" not in r.stdout)
+
     print("\n%d passed, %d failed" % (PASS, len(FAIL)))
     if FAIL:
         print("FAILED:", FAIL)

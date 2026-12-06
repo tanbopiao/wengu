@@ -21,7 +21,8 @@ v1.1.0 并入记忆网关算子包（12 项纯标准库算子，边界方案稿 
               [--scope SCOPE] [--valid-to ISO] [--key KEY] [--append KEY]
   wengu.py index --project P [--limit 50]              # 会话启动注入的紧凑索引（三维≥0.75强制保留）
   wengu.py search --project P --query Q [--limit 10] [--max-tokens N]  # 关键词检索+预算截断
-  wengu.py timeline --project P --id ID [--around 3]   # 第二层：时间上下文
+  wengu.py timeline --project P --id ID [--around 3] [--no-chain]
+                                                       # 第二层：时间上下文 + supersedes 演化链闭包（^祖先 v后代）
   wengu.py get --project P --id 1 --id 2 ...           # 第三层：全文详情
   wengu.py summary --project P --text S                # 会话结束摘要（Stop 等价物）
   wengu.py forget --project P --id ID                  # 软遗忘：降权不硬删，保留审计溯源
@@ -393,6 +394,34 @@ def cmd_search(args):
     return 0
 
 
+def _supersedes_closure(records, target_id):
+    """沿 supersedes 链补全演化上下文：祖先链（演化自谁）与后代（被谁接棒）。"""
+    by_id = {r["id"]: r for r in records}
+    # 祖先链：target -> supersedes -> ...（防环）
+    ancestors, seen_a, cur = [], set(), by_id.get(target_id)
+    while cur is not None and cur.get("supersedes") is not None:
+        sid = cur["supersedes"]
+        if sid in seen_a:
+            break
+        seen_a.add(sid)
+        anc = by_id.get(sid)
+        if anc is None:
+            break
+        ancestors.append(anc)
+        cur = anc
+    # 后代：supersedes 指向链内节点的所有记录（含传递，防环）
+    descendants, seen_d = [], {target_id}
+    frontier = [target_id]
+    while frontier:
+        fid = frontier.pop(0)
+        for r in records:
+            if r.get("supersedes") == fid and r["id"] not in seen_d:
+                seen_d.add(r["id"])
+                descendants.append(r)
+                frontier.append(r["id"])
+    return ancestors, descendants
+
+
 def cmd_timeline(args):
     records = load_all(args.project)
     ids = [r["id"] for r in records]
@@ -405,6 +434,13 @@ def cmd_timeline(args):
     for r in records[lo:hi]:
         mark = " ->" if r["id"] == args.id else "   "
         print("%s #%d %s [%s] %s" % (mark, r["id"], r["ts"], r["type"], r["title"]))
+    # v1.2.3 演化链补全：沿 supersedes 回溯祖先、下探后代，闭包呈现
+    if getattr(args, "chain", True):
+        ancestors, descendants = _supersedes_closure(records, args.id)
+        for r in ancestors:
+            print("  ^ #%d %s [%s] %s（演化自）" % (r["id"], r["ts"], r["type"], r["title"]))
+        for r in descendants:
+            print("  v #%d %s [%s] %s（接棒）" % (r["id"], r["ts"], r["type"], r["title"]))
     return 0
 
 
@@ -523,6 +559,8 @@ def main():
     t.add_argument("--project", required=True)
     t.add_argument("--id", type=int, required=True)
     t.add_argument("--around", type=int, default=3)
+    t.add_argument("--no-chain", dest="chain", action="store_false",
+                   help="关闭 supersedes 演化链补全（默认开启）")
     t.set_defaults(func=cmd_timeline)
 
     g = sub.add_parser("get")
