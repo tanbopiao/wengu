@@ -5,6 +5,8 @@
 
 # wengu 温故
 
+[中文](README.md) | English
+
 Cross-session persistent memory for AI agents — pure-stdlib, single-file Python, zero dependencies.
 
 > 温故而知新，可以为师矣 ——《论语·为政》
