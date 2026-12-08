@@ -126,6 +126,12 @@ Published on PyPI as `wengu` (install from official PyPI index). For MCP clients
 Siblings: [tanze](https://github.com/tanbopiao/tanze) (deep research) · [pialuo](https://github.com/tanbopiao/pialuo) (web extraction) · [jiwei](https://github.com/tanbopiao/jiwei) (pixel effects) · [constraint-runtime](https://github.com/tanbopiao/constraint-runtime) (constraint governance) · [agent-eval-engine](https://github.com/tanbopiao/agent-eval-engine) (verifiable evaluation) · [all works](https://github.com/tanbopiao)
 <!-- ECOSYSTEM:END -->
 
+
+<!-- STAR:START -->
+---
+💡 If wengu saves you from re-explaining context in every session, a ⭐ on the repo helps other developers discover it.
+<!-- STAR:END -->
+
 <!-- PORTAL:START (auto portal links, do not remove) -->
 
 ---
