@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wengu"
-version = "1.2.4"
+version = "1.2.5"
 description = "温故 wengu — Agent cross-session persistent memory with gateway operators. Pure stdlib, single file, zero dependencies."
 readme = "README.md"
 requires-python = ">=3.8"

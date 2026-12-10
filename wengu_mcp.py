@@ -17,12 +17,13 @@ wengu-mcp —— wengu 的 MCP stdio 服务入口（纯标准库，零依赖）
 import contextlib
 import io
 import json
+import re
 import sys
 
 import wengu
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "wengu", "version": "1.2.0"}
+SERVER_INFO = {"name": "wengu", "version": wengu.__version__}
 
 # ---- 工具定义：与 wengu.py 八个子命令一一对应 ----
 
@@ -120,43 +121,86 @@ TOOLS = [
 ]
 
 
+def _normalize_ids(value):
+    """wengu_get 的 ids 参数归一：接受 int / 数字字符串 / 逗号空格分隔字符串 / 列表。"""
+    if isinstance(value, int):
+        return [value]
+    if isinstance(value, str):
+        parts = [p.strip() for p in re.split(r"[,\s]+", value.strip()) if p.strip()]
+        ids = []
+        for p in parts:
+            try:
+                ids.append(int(p))
+            except ValueError:
+                raise ValueError("ids 需为记录 ID 列表（整数），收到: %r" % value)
+        if not ids:
+            raise ValueError("ids 不能为空")
+        return ids
+    if isinstance(value, (list, tuple)):
+        ids = []
+        for v in value:
+            if isinstance(v, bool):
+                raise ValueError("ids 需为整数列表")
+            if isinstance(v, int):
+                ids.append(v)
+            elif isinstance(v, str):
+                try:
+                    ids.append(int(v.strip()))
+                except ValueError:
+                    raise ValueError("ids 需为记录 ID 列表（整数），收到: %r" % v)
+            else:
+                raise ValueError("ids 需为记录 ID 列表（整数），收到: %r" % v)
+        return ids
+    raise ValueError("ids 需为记录 ID 列表（整数），收到: %r" % value)
+
+
 def _run(tool, args):
     """调用 wengu.py 对应命令，捕获 stdout/stderr，返回 (文本, 是否出错)。"""
     out, err = io.StringIO(), io.StringIO()
     ns = None
-    if tool == "wengu_add":
-        ns = _ns(project=args["project"], type=args.get("type", "note"),
-                 title=args["title"], narrative=args["narrative"],
-                 fact=args.get("facts"), file=args.get("files"),
-                 scope=args.get("scope", "agent"), valid_to=args.get("valid_to"),
-                 key=args.get("key"), append=args.get("append_key"),
-                 supersede=args.get("supersede"))
-        fn = wengu.cmd_add
-    elif tool == "wengu_summary":
-        ns, fn = _ns(project=args["project"], text=args["text"]), wengu.cmd_summary
-    elif tool == "wengu_index":
-        ns, fn = _ns(project=args["project"], limit=args.get("limit", 50)), wengu.cmd_index
-    elif tool == "wengu_search":
-        ns, fn = _ns(project=args["project"], query=args["query"],
-                     limit=args.get("limit", 10), max_tokens=args.get("max_tokens")), wengu.cmd_search
-    elif tool == "wengu_timeline":
-        ns, fn = _ns(project=args["project"], id=args["id"],
-                     around=args.get("around", 3)), wengu.cmd_timeline
-    elif tool == "wengu_get":
-        ns, fn = _ns(project=args["project"], id=args["ids"]), wengu.cmd_get
-    elif tool == "wengu_forget":
-        ns, fn = _ns(project=args["project"], id=args["id"]), wengu.cmd_forget
-    elif tool == "wengu_stats":
-        ns, fn = _ns(project=args["project"]), wengu.cmd_stats
-    else:
-        return "unknown tool: %s" % tool, True
+    try:
+        if tool == "wengu_add":
+            ns = _ns(project=args["project"], type=args.get("type", "note"),
+                     title=args["title"], narrative=args["narrative"],
+                     fact=args.get("facts"), file=args.get("files"),
+                     scope=args.get("scope", "agent"), valid_to=args.get("valid_to"),
+                     key=args.get("key"), append=args.get("append_key"),
+                     supersede=args.get("supersede"))
+            fn = wengu.cmd_add
+        elif tool == "wengu_summary":
+            ns, fn = _ns(project=args["project"], text=args["text"]), wengu.cmd_summary
+        elif tool == "wengu_index":
+            ns, fn = _ns(project=args["project"], limit=args.get("limit", 50)), wengu.cmd_index
+        elif tool == "wengu_search":
+            ns, fn = _ns(project=args["project"], query=args["query"],
+                         limit=args.get("limit", 10), max_tokens=args.get("max_tokens")), wengu.cmd_search
+        elif tool == "wengu_timeline":
+            ns, fn = _ns(project=args["project"], id=args["id"],
+                         around=args.get("around", 3)), wengu.cmd_timeline
+        elif tool == "wengu_get":
+            ns, fn = _ns(project=args["project"],
+                         id=_normalize_ids(args.get("ids"))), wengu.cmd_get
+        elif tool == "wengu_forget":
+            ns, fn = _ns(project=args["project"], id=args["id"]), wengu.cmd_forget
+        elif tool == "wengu_stats":
+            ns, fn = _ns(project=args["project"]), wengu.cmd_stats
+        else:
+            return "unknown tool: %s" % tool, True
+    except KeyError as exc:
+        return "缺少必填参数: %s（可用 inputSchema 查看 required 字段）" % exc, True
+    except (TypeError, ValueError) as exc:
+        return "参数类型错误: %s" % exc, True
 
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         rc = fn(ns)
     text = out.getvalue()
     if err.getvalue():
         text = (text + "\n" if text else "") + err.getvalue()
-    return text.strip() or "(no output)", rc != 0
+    text = text.strip() or "(no output)"
+    # 查询无结果（如 not found）对客户端应表现为工具级错误
+    if "not found" in text:
+        return text, True
+    return text, rc != 0
 
 
 def _ns(**kw):

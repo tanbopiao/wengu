@@ -44,6 +44,23 @@ wengu.py stats --project myproj
 
 存储为 `~/.wengu/<project>.jsonl`，每行一条观察记录，纯文本、可读、可迁移——复制文件即完成备份与迁移。
 
+### MCP 服务（pip 安装后）
+
+pip 安装后直接运行 `wengu-mcp`（stdio JSON-RPC 2.0），或在 MCP 客户端里配置：
+
+```json
+{
+  "mcpServers": {
+    "wengu": {
+      "command": "uvx",
+      "args": ["--from", "wengu", "wengu-mcp"]
+    }
+  }
+}
+```
+
+工具与 CLI 子命令一一对应：`wengu_add` / `wengu_summary` / `wengu_index` / `wengu_search` / `wengu_timeline` / `wengu_get` / `wengu_forget` / `wengu_stats`。
+
 ## 与上游的取舍
 
 上游 [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem)（Apache-2.0，约 11 万星）是完整的记忆系统：Node.js + Bun 运行时、Express worker 服务、React 界面、SQLite + Chroma 向量库、19 个宿主适配器、遥测与云同步。

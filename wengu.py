@@ -45,6 +45,8 @@ import re
 import sys
 import time
 
+__version__ = "1.2.5"
+
 try:
     import fcntl
 except ImportError:  # 非 POSIX（如 Windows）：退化为无锁，单进程场景仍安全
