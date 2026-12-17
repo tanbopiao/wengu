@@ -16,6 +16,22 @@ Agent 跨会话持久记忆，纯标准库单文件 Python，零依赖。
 
 Agent 每次新会话都从零开始：重读同样的文件、重问同样的问题、重踩已经一起修过的坑。wengu 把「观察沉淀 → 索引注入 → 按需取详」这三步提炼成一个单文件工具，让下一个会话从上一个会话结束的地方开始。
 
+
+## Agent 一键接入
+
+给智能体/Agent 用的最短路径：
+
+```bash
+# 1. 安装
+pip install wengu
+
+# 2. 注册 MCP（Claude Code 一行；其他客户端见 docs/agent-setup.md）
+claude mcp add wengu -- python3 -m mcp_server
+# 3. 验证（从源码克隆本仓后）
+# 见 README 快速开始
+```
+
+完整自装手册（环境确认 → 安装 → 接入方式 → 验证 → 常见问题）见 **[docs/agent-setup.md](docs/agent-setup.md)**。
 ## 名字出处
 
 「温故而知新，可以为师矣」出自《论语·为政》。旧会话沉淀为「故」，新会话注入为「新」——温故知新正是这套东西的工作方式。
